@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:">
+  <title>MojoPro</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    .app-container { display: flex; flex-direction: column; height: 100vh; }
+
+    /* Header */
+    .header {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 15px; }
+
+    .header h1 { font-size: 1.3rem; font-weight: 600; color: #fff; }
+    .header h1 .version-badge { font-size: 0.6rem; font-weight: 400; color: #666; vertical-align: middle; margin-left: 6px; letter-spacing: 0.3px; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-logo {
+      height: 32px;
+      opacity: 0.7;
+    }
+
+    .streamhub-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 15px;
+      font-size: 0.8rem;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ff4757;
+      transition: background 0.3s;
+    }
+    .status-dot.active { background: #2ed573; box-shadow: 0 0 8px #2ed573; }
+    .status-dot.connecting { background: #ffa502; animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      background: rgba(0, 0, 0, 0.2);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .tab-btn {
+      padding: 10px 24px;
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: #ccc; background: rgba(255,255,255,0.05); }
+    .tab-btn.active { color: #fff; border-bottom-color: #4a69bd; }
+
+    /* Tab content */
+    .tab-content { display: none; flex: 1; overflow: hidden; }
+    .tab-content.active { display: flex; flex-direction: column; }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #4a69bd; color: #fff; }
+    .btn-primary:hover { background: #6a89cc; }
+    .btn-success { background: #2ed573; color: #1a1a2e; }
+    .btn-success:hover { background: #7bed9f; }
+    .btn-danger { background: #e74c3c; color: #fff; }
+    .btn-danger:hover { background: #c0392b; }
+    .btn-small { padding: 5px 10px; font-size: 0.8rem; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Form controls */
+    .config-group { margin-bottom: 12px; }
+    .config-group label { display: block; font-size: 0.8rem; margin-bottom: 4px; color: #aaa; }
+    .config-group input, .config-group select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+      background: rgba(0,0,0,0.3);
+      color: #fff;
+      font-size: 0.85rem;
+    }
+    .config-group input:focus, .config-group select:focus {
+      outline: none;
+      border-color: #4a69bd;
+    }
+
+    /* Checkbox */
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .checkbox-group input[type="checkbox"] { width: auto; }
+    .checkbox-group label { margin-bottom: 0; color: #ccc; font-size: 0.85rem; }
+
+    /* ============ SETUP TAB ============ */
+    .setup-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .connection-panel {
+      background: rgba(0,0,0,0.2);
+      border-radius: 8px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+      max-width: 500px;
+      margin-bottom: 20px;
+    }
+
+    .connection-panel h3 {
+      font-size: 1rem;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .connection-status {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+    .connection-status.connected { background: rgba(46,213,115,0.15); color: #2ed573; }
+    .connection-status.disconnected { background: rgba(255,71,87,0.15); color: #ff4757; }
+    .connection-status.connecting { background: rgba(255,165,2,0.15); color: #ffa502; }
+
+    .settings-section {
+      background: rgba(0,0,0,0.2);
+      border-radius: 8px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+      max-width: 500px;
+      margin-bottom: 20px;
+    }
+
+    .settings-section h3 {
+      font-size: 1rem;
+      margin-bottom: 15px;
+    }
+
+    /* ============ INPUTS TAB ============ */
+    .split-layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .inputs-panel {
+      width: 280px;
+      background: rgba(0,0,0,0.2);
+      border-right: 1px solid rgba(255,255,255,0.1);
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .inputs-panel-header {
+      padding: 12px 15px;
+      font-size: 0.8rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .input-item {
+      padding: 10px 15px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .input-item:hover { background: rgba(255,255,255,0.05); }
+    .input-item.selected { background: rgba(74,105,189,0.3); border-left: 3px solid #4a69bd; }
+
+    .input-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-item .input-name { font-size: 0.9rem; color: #fff; }
+    .input-item .input-id { font-size: 0.75rem; color: #666; }
+    .input-item .input-status { font-size: 0.75rem; color: #888; margin-top: 2px; }
+    .input-item .input-status.active { color: #2ed573; }
+    .input-item .input-status.idle { color: #ffa502; }
+
+    .detail-panel {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .detail-panel .empty-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .detail-card {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .detail-card h3 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.85rem;
+    }
+
+    .detail-row .detail-label { color: #888; }
+    .detail-row .detail-value { color: #fff; }
+
+    /* ============ CAMERA CONTROL TAB ============ */
+    .camera-inputs-panel {
+      width: 240px;
+      background: rgba(0,0,0,0.2);
+      border-right: 1px solid rgba(255,255,255,0.1);
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .controls-panel {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .controls-panel .empty-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .camera-selector {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .camera-btn {
+      padding: 8px 20px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.2);
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.85rem;
+    }
+    .camera-btn:hover { border-color: rgba(255,255,255,0.4); color: #ccc; }
+    .camera-btn.active {
+      border-color: #4a69bd;
+      background: rgba(74,105,189,0.2);
+      color: #fff;
+    }
+
+    .record-btn {
+      margin-left: auto;
+      padding: 8px 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.2);
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .record-btn:hover { border-color: rgba(255,80,80,0.5); color: #ccc; }
+    .record-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #555;
+      transition: background 0.2s;
+    }
+    .record-btn.recording {
+      border-color: #e53935;
+      background: rgba(229,57,53,0.15);
+      color: #ff6b6b;
+    }
+    .record-btn.recording .record-dot {
+      background: #e53935;
+      animation: record-pulse 1s ease-in-out infinite;
+    }
+    @keyframes record-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .live-btn {
+      padding: 8px 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.2);
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .live-btn:hover { border-color: rgba(76,175,80,0.5); color: #ccc; }
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #555;
+      transition: background 0.2s;
+    }
+    .live-btn.on-air {
+      border-color: #4caf50;
+      background: rgba(76,175,80,0.15);
+      color: #81c784;
+    }
+    .live-btn.on-air .live-dot {
+      background: #4caf50;
+      animation: record-pulse 1s ease-in-out infinite;
+    }
+
+    .preview-wrapper {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      max-width: 540px;
+    }
+    .preview-container {
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .preview-placeholder {
+      color: #444;
+      font-size: 0.85rem;
+    }
+    .audio-meters {
+      display: flex;
+      gap: 3px;
+      align-items: flex-end;
+      padding: 6px 0;
+    }
+    .audio-meter {
+      width: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .audio-meter-label {
+      font-size: 9px;
+      color: #666;
+      margin-top: 4px;
+    }
+    .audio-meter-bar {
+      width: 10px;
+      height: 160px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 3px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .audio-meter-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-radius: 2px;
+      transition: height 0.15s ease-out;
+    }
+    .audio-meter-peak {
+      background: linear-gradient(to top, #00c853, #76ff03 60%, #ffeb3b 80%, #ff5252 95%);
+    }
+    .audio-meter-decay {
+      background: rgba(0,200,83,0.3);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 900px;
+    }
+
+    .control-group {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 15px 20px;
+    }
+
+    .control-group h4 {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .control-row label {
+      width: 70px;
+      font-size: 0.8rem;
+      color: #aaa;
+      flex-shrink: 0;
+    }
+
+    .control-row select {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+      background: rgba(0,0,0,0.3);
+      color: #fff;
+      font-size: 0.8rem;
+    }
+    .control-row select:focus { outline: none; border-color: #4a69bd; }
+
+    .control-row input[type="range"] {
+      flex: 1;
+      accent-color: #4a69bd;
+    }
+
+    .control-value {
+      width: 70px;
+      text-align: right;
+      font-size: 0.8rem;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .zero-db-btn {
+      padding: 2px 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+      background: rgba(0,0,0,0.3);
+      color: #aaa;
+      cursor: pointer;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .zero-db-btn:hover { border-color: rgba(255,255,255,0.4); color: #fff; }
+
+    .mode-toggle {
+      display: inline-flex;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .mode-toggle button {
+      padding: 4px 12px;
+      border: none;
+      background: rgba(0,0,0,0.3);
+      color: #888;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-toggle button:hover { color: #ccc; }
+    .mode-toggle button.active {
+      background: #4a69bd;
+      color: #fff;
+    }
+
+    .control-disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* Toast notifications */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      padding: 12px 20px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: #fff;
+      max-width: 400px;
+      animation: slideIn 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .toast.success { background: #2ed573; color: #1a1a2e; }
+    .toast.error { background: #e74c3c; }
+    .toast.warning { background: #ffa502; color: #1a1a2e; }
+    .toast.info { background: #4a69bd; }
+
+    @keyframes slideIn {
+      from { transform: translateX(100px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <h1>MojoPro <span class="version-badge" id="versionBadge"></span></h1>
+      </div>
+      <div class="header-right">
+        <div class="header-status">
+          <div class="streamhub-status" id="headerStatus">
+            <div class="status-dot" id="headerStatusDot"></div>
+            <span id="headerStatusText">Disconnected</span>
+          </div>
+        </div>
+        <img class="header-logo" src="../icons/company-logo.png" alt="Logo">
+      </div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="setup">Setup</button>
+      <button class="tab-btn" data-tab="inputs">Inputs</button>
+      <button class="tab-btn" data-tab="camera">Camera Control</button>
+    </div>
+
+    <!-- Setup Tab -->
+    <div class="tab-content active" id="tab-setup">
+      <div class="setup-content">
+        <div class="connection-panel">
+          <h3>StreamHub Connection</h3>
+          <div class="config-group">
+            <label>Host</label>
+            <input type="text" id="hostInput" placeholder="e.g. 192.168.1.100">
+          </div>
+          <div class="config-group">
+            <label>Port</label>
+            <input type="number" id="portInput" value="8896">
+          </div>
+          <div class="config-group">
+            <label>API Key</label>
+            <input type="text" id="apiKeyInput" placeholder="Enter API key">
+          </div>
+          <div class="checkbox-group">
+            <input type="checkbox" id="tlsToggle" checked>
+            <label for="tlsToggle">Use TLS (HTTPS)</label>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="connectBtn">Connect</button>
+            <button class="btn btn-danger" id="disconnectBtn" disabled>Disconnect</button>
+          </div>
+          <div class="connection-status disconnected" id="connectionStatus">Disconnected</div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Settings</h3>
+          <div class="checkbox-group">
+            <input type="checkbox" id="autoConnect">
+            <label for="autoConnect">Auto-connect on launch</label>
+          </div>
+          <div class="config-group">
+            <label>Poll Interval (ms)</label>
+            <input type="number" id="pollInterval" value="3000" min="1000" max="30000" step="500">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inputs Tab -->
+    <div class="tab-content" id="tab-inputs">
+      <div class="split-layout">
+        <div class="inputs-panel">
+          <div class="inputs-panel-header">StreamHub Inputs</div>
+          <div id="inputsList"></div>
+        </div>
+        <div class="detail-panel" id="inputDetailPanel">
+          <div class="empty-state">Select an input to view details</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Camera Control Tab -->
+    <div class="tab-content" id="tab-camera">
+      <div class="split-layout">
+        <div class="camera-inputs-panel">
+          <div class="inputs-panel-header">MojoPro Inputs</div>
+          <div id="cameraInputsList"></div>
+        </div>
+        <div class="controls-panel" id="controlsPanel">
+          <div class="empty-state" id="cameraEmptyState">Select a MojoPro input to control camera</div>
+          <div id="cameraControls" style="display:none;">
+            <div class="camera-selector" id="cameraSelector"></div>
+            <div class="preview-wrapper">
+              <div class="preview-container" id="previewContainer">
+                <span class="preview-placeholder">No preview available</span>
+              </div>
+              <div class="audio-meters" id="audioMeters"></div>
+            </div>
+            <div class="controls-grid" id="controlsGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+  </div>
+
+  <script>
+    const api = window.mojoPro;
+
+    // State
+    let settings = {};
+    let connected = false;
+    let serverInfo = null;
+    let inputs = [];
+    let selectedInputId = null;
+    let selectedCameraInputId = null;
+    let cameras = null;
+    let cameraSettings = null;
+    let previewTimer = null;
+    let settingsUpdatePending = false;
+    let isRecording = false;
+    let isLive = false;
+
+    // ============ Initialization ============
+    async function init() {
+      settings = await api.getSettings();
+
+      // Populate form from saved settings
+      if (settings.connection) {
+        document.getElementById('hostInput').value = settings.connection.host || '';
+        document.getElementById('portInput').value = settings.connection.port || 8896;
+        document.getElementById('apiKeyInput').value = settings.connection.apiKey || '';
+        document.getElementById('tlsToggle').checked = settings.connection.useTls !== false;
+      }
+      document.getElementById('autoConnect').checked = settings.autoConnect || false;
+      document.getElementById('pollInterval').value = settings.pollInterval || 3000;
+
+      if (settings.activeTab) switchTab(settings.activeTab);
+
+      setupEventListeners();
+      setupIPCListeners();
+
+      api.getVersion().then(v => {
+        document.getElementById('versionBadge').textContent = `v${v}`;
+      });
+
+      // Check current connection status
+      const status = await api.getConnectionStatus();
+      if (status.connected) {
+        connected = true;
+        serverInfo = status.serverInfo;
+        setConnectionStatus('connected', 'Connected');
+        updateHeaderStatus(true);
+      }
+
+      // Auto-connect
+      if (settings.autoConnect && settings.connection?.host && settings.connection?.apiKey) {
+        setTimeout(() => connectStreamHub(), 500);
+      }
+    }
+
+    // ============ Tab Navigation ============
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.toggle('active', content.id === `tab-${tabId}`);
+      });
+      settings.activeTab = tabId;
+      api.saveSettings({ activeTab: tabId });
+    }
+
+    // ============ Connection ============
+    async function connectStreamHub() {
+      const config = {
+        host: document.getElementById('hostInput').value.trim(),
+        port: parseInt(document.getElementById('portInput').value) || 8896,
+        apiKey: document.getElementById('apiKeyInput').value.trim(),
+        useTls: document.getElementById('tlsToggle').checked
+      };
+
+      if (!config.host) {
+        showToast('Please enter a host address', 'warning');
+        return;
+      }
+      if (!config.apiKey) {
+        showToast('Please enter an API key', 'warning');
+        return;
+      }
+
+      setConnectionStatus('connecting', 'Connecting...');
+      updateHeaderStatus(false, true);
+      document.getElementById('connectBtn').disabled = true;
+
+      const result = await api.connectStreamHub(config);
+
+      if (result.success) {
+        connected = true;
+        serverInfo = result.data?.serverInfo;
+        setConnectionStatus('connected', 'Connected');
+        updateHeaderStatus(true);
+        document.getElementById('connectBtn').disabled = true;
+        document.getElementById('disconnectBtn').disabled = false;
+
+        // If we have inputs already, render them
+        if (result.data?.inputs?.length) {
+          inputs = result.data.inputs;
+          renderInputsList();
+          renderCameraInputsList();
+        }
+      } else {
+        setConnectionStatus('disconnected', result.error || 'Connection failed');
+        updateHeaderStatus(false);
+        document.getElementById('connectBtn').disabled = false;
+        showToast(result.error || 'Connection failed', 'error');
+      }
+    }
+
+    async function disconnectStreamHub() {
+      await api.disconnectStreamHub();
+      connected = false;
+      serverInfo = null;
+      inputs = [];
+      cameras = null;
+      cameraSettings = null;
+      selectedInputId = null;
+      selectedCameraInputId = null;
+      setConnectionStatus('disconnected', 'Disconnected');
+      updateHeaderStatus(false);
+      document.getElementById('connectBtn').disabled = false;
+      document.getElementById('disconnectBtn').disabled = true;
+      renderInputsList();
+      renderCameraInputsList();
+      clearCameraControls();
+      clearInputDetail();
+      stopPreviewRefresh();
+    }
+
+    function setConnectionStatus(status, text) {
+      const el = document.getElementById('connectionStatus');
+      el.className = `connection-status ${status}`;
+      el.textContent = text;
+    }
+
+    function updateHeaderStatus(isConnected, isConnecting = false) {
+      const dot = document.getElementById('headerStatusDot');
+      const text = document.getElementById('headerStatusText');
+      dot.className = 'status-dot';
+      if (isConnected) {
+        dot.classList.add('active');
+        text.textContent = 'Connected';
+      } else if (isConnecting) {
+        dot.classList.add('connecting');
+        text.textContent = 'Connecting...';
+      } else {
+        text.textContent = 'Disconnected';
+      }
+    }
+
+    // ============ Inputs List ============
+    function renderInputsList() {
+      const container = document.getElementById('inputsList');
+      if (!inputs || !inputs.length) {
+        container.innerHTML = '<div style="padding:15px;color:#555;font-size:0.85rem;">No inputs available</div>';
+        return;
+      }
+
+      container.innerHTML = '';
+      inputs.forEach((input, index) => {
+        const inputId = index + 1;
+        const statusText = getChannelStatusText(input.channelStatus);
+        const statusClass = input.channelStatus === 2 ? 'active' : input.channelStatus === 1 ? 'idle' : '';
+
+        const item = document.createElement('div');
+        item.className = `input-item${selectedInputId === inputId ? ' selected' : ''}`;
+        item.dataset.inputId = inputId;
+        item.innerHTML = `
+          <div class="input-item-header">
+            <div class="status-dot${input.channelStatus === 2 ? ' active' : input.channelStatus === 1 ? ' connecting' : ''}"></div>
+            <span class="input-name">${escapeHtml(input.name || `Input ${inputId}`)}</span>
+            <span class="input-id">#${inputId}</span>
+          </div>
+          <div class="input-status ${statusClass}">${statusText}${input.product ? ' - ' + escapeHtml(input.product) : ''}</div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function renderCameraInputsList() {
+      const container = document.getElementById('cameraInputsList');
+      if (!inputs || !inputs.length) {
+        container.innerHTML = '<div style="padding:15px;color:#555;font-size:0.85rem;">No inputs available</div>';
+        return;
+      }
+
+      container.innerHTML = '';
+      let hasMojoPro = false;
+
+      inputs.forEach((input, index) => {
+        const inputId = index + 1;
+        // Show all connected inputs - MojoPro devices may not always identify as such in product field
+        if (input.channelStatus === 0) return;
+
+        hasMojoPro = true;
+        const item = document.createElement('div');
+        item.className = `input-item${selectedCameraInputId === inputId ? ' selected' : ''}`;
+        item.dataset.inputId = inputId;
+        item.innerHTML = `
+          <div class="input-item-header">
+            <div class="status-dot${input.channelStatus === 2 ? ' active' : ' connecting'}"></div>
+            <span class="input-name">${escapeHtml(input.name || `Input ${inputId}`)}</span>
+          </div>
+          <div class="input-status">${escapeHtml(input.product || 'Unknown')}</div>
+        `;
+        container.appendChild(item);
+      });
+
+      if (!hasMojoPro) {
+        container.innerHTML = '<div style="padding:15px;color:#555;font-size:0.85rem;">No connected inputs found</div>';
+      }
+    }
+
+    function getChannelStatusText(status) {
+      switch (status) {
+        case 0: return 'Free';
+        case 1: return 'Idle';
+        case 2: return 'Running';
+        case 3: return 'Error';
+        default: return 'Unknown';
+      }
+    }
+
+    // ============ Input Detail ============
+    async function selectInput(inputId) {
+      selectedInputId = inputId;
+      renderInputsList();
+
+      const panel = document.getElementById('inputDetailPanel');
+      panel.innerHTML = '<div class="empty-state">Loading...</div>';
+
+      const result = await api.getInputDetail(inputId);
+      if (!result.success) {
+        panel.innerHTML = `<div class="empty-state">${escapeHtml(result.error)}</div>`;
+        return;
+      }
+
+      const input = result.data;
+      panel.innerHTML = `
+        <div class="detail-card">
+          <h3>${escapeHtml(input.name || `Input ${inputId}`)}</h3>
+          <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value">${getChannelStatusText(input.channelStatus)}</span></div>
+          <div class="detail-row"><span class="detail-label">Product</span><span class="detail-value">${escapeHtml(input.product || 'N/A')}</span></div>
+          <div class="detail-row"><span class="detail-label">Display Name</span><span class="detail-value">${escapeHtml(input.displayName || 'N/A')}</span></div>
+          <div class="detail-row"><span class="detail-label">Firmware</span><span class="detail-value">${escapeHtml(input.firmwareName || 'N/A')}</span></div>
+          <div class="detail-row"><span class="detail-label">Version</span><span class="detail-value">${escapeHtml(input.version || 'N/A')}</span></div>
+          <div class="detail-row"><span class="detail-label">Input Info</span><span class="detail-value">${escapeHtml(input.inputInfo || 'N/A')}</span></div>
+          <div class="detail-row"><span class="detail-label">Connected Links</span><span class="detail-value">${input.connectedLinks || 0}</span></div>
+          <div class="detail-row"><span class="detail-label">Hardware ID</span><span class="detail-value">${escapeHtml(input.hardwareIdentifier || 'N/A')}</span></div>
+          <div class="detail-row"><span class="detail-label">Connection</span><span class="detail-value">${getConnectionStatusText(input.connectionStatus)}</span></div>
+          <div class="detail-row"><span class="detail-label">Message</span><span class="detail-value">${escapeHtml(input.message || 'N/A')}</span></div>
+        </div>
+      `;
+    }
+
+    function clearInputDetail() {
+      document.getElementById('inputDetailPanel').innerHTML = '<div class="empty-state">Select an input to view details</div>';
+    }
+
+    function getConnectionStatusText(status) {
+      switch (status) {
+        case 0: return 'Disconnected';
+        case 1: return 'Connected';
+        case 2: return 'Connecting';
+        case 3: return 'Disconnecting';
+        default: return 'Unknown';
+      }
+    }
+
+    // ============ Camera Controls ============
+    async function selectCameraInput(inputId) {
+      selectedCameraInputId = inputId;
+      isRecording = false;
+      isLive = false;
+      renderCameraInputsList();
+
+      document.getElementById('cameraEmptyState').style.display = 'none';
+      document.getElementById('cameraControls').style.display = '';
+
+      // Notify main process
+      const result = await api.selectInput(inputId);
+      if (result.success) {
+        cameras = result.data.cameras;
+        cameraSettings = result.data.cameraSettings;
+        renderCameraSelector();
+        renderCameraControls();
+        startPreviewRefresh();
+      } else {
+        showToast(result.error || 'Failed to select input', 'error');
+      }
+    }
+
+    function clearCameraControls() {
+      document.getElementById('cameraEmptyState').style.display = '';
+      document.getElementById('cameraControls').style.display = 'none';
+      document.getElementById('cameraSelector').innerHTML = '';
+      document.getElementById('controlsGrid').innerHTML = '';
+      document.getElementById('previewContainer').innerHTML = '<span class="preview-placeholder">No preview available</span>';
+      document.getElementById('audioMeters').innerHTML = '';
+    }
+
+    function renderCameraSelector() {
+      const container = document.getElementById('cameraSelector');
+      if (!cameras) {
+        container.innerHTML = '<span style="color:#555;font-size:0.85rem;">No cameras available</span>';
+        return;
+      }
+
+      container.innerHTML = '';
+      const cameraNames = [];
+      // cameras has keys "0", "1", etc. for camera names
+      for (let i = 0; i <= 9; i++) {
+        if (cameras[String(i)] !== undefined) {
+          cameraNames.push({ id: String(i), name: cameras[String(i)] });
+        }
+      }
+
+      cameraNames.forEach(cam => {
+        const btn = document.createElement('button');
+        btn.className = `camera-btn${cameras.current_input_name === cam.name ? ' active' : ''}`;
+        btn.dataset.camera = cam.name;
+        btn.textContent = cam.name;
+        container.appendChild(btn);
+      });
+
+      if (cameraNames.length === 0) {
+        container.innerHTML = '<span style="color:#555;font-size:0.85rem;">No cameras detected</span>';
+      }
+
+      // Live button
+      const liveBtn = document.createElement('button');
+      liveBtn.className = `live-btn${isLive ? ' on-air' : ''}`;
+      liveBtn.id = 'liveBtn';
+      liveBtn.innerHTML = `<span class="live-dot"></span>${isLive ? 'Stop' : 'Live'}`;
+      liveBtn.addEventListener('click', toggleLive);
+      container.appendChild(liveBtn);
+
+      // Record button
+      const recBtn = document.createElement('button');
+      recBtn.className = `record-btn${isRecording ? ' recording' : ''}`;
+      recBtn.id = 'recordBtn';
+      recBtn.innerHTML = `<span class="record-dot"></span>${isRecording ? 'Stop' : 'Record'}`;
+      recBtn.addEventListener('click', toggleRecording);
+      container.appendChild(recBtn);
+    }
+
+    function renderCameraControls() {
+      const grid = document.getElementById('controlsGrid');
+      if (!cameraSettings) {
+        grid.innerHTML = '';
+        return;
+      }
+
+      // Don't re-render while user is actively adjusting (prevents flicker)
+      if (settingsUpdatePending) return;
+
+      grid.innerHTML = '';
+
+      // White Balance
+      grid.appendChild(buildWBControl(cameraSettings.WB));
+      // ISO
+      grid.appendChild(buildISOControl(cameraSettings.ISO));
+      // Shutter Speed
+      grid.appendChild(buildShutterSpeedControl(cameraSettings.ShutterSpeed));
+      // Focus
+      grid.appendChild(buildFocusControl(cameraSettings.Focus));
+      // Zoom
+      grid.appendChild(buildZoomControl(cameraSettings.Zoom));
+      // Audio Gain
+      grid.appendChild(buildAudioGainControl(cameraSettings.AudioGain));
+    }
+
+    function buildWBControl(wb) {
+      if (!wb) return buildPlaceholderControl('White Balance');
+      const group = document.createElement('div');
+      group.className = 'control-group';
+      group.innerHTML = `
+        <h4>White Balance</h4>
+        <div class="control-row">
+          <label>Mode</label>
+          <select id="wb-mode" data-setting="WB" data-field="WBMode">
+            ${(wb.WBModes || ['AUTO', 'INCANDESCENT', 'FLUORESCENT', 'WARM_FLUORESCENT', 'DAYLIGHT', 'CLOUDY_DAYLIGHT', 'TWILIGHT', 'SHADE', 'OFF']).map(m =>
+              `<option value="${m}"${wb.WBMode === m ? ' selected' : ''}>${m}</option>`
+            ).join('')}
+          </select>
+        </div>
+        <div class="control-row${wb.WBMode !== 'OFF' ? ' control-disabled' : ''}" id="wb-value-row">
+          <label>Value</label>
+          <input type="range" id="wb-value" min="${wb.WBRange?.[0] || 1500}" max="${wb.WBRange?.[1] || 10000}" step="100" value="${wb.WB || 4000}" data-setting="WB" data-field="WB">
+          <span class="control-value" id="wb-value-display">${wb.WB || 4000}K</span>
+        </div>
+      `;
+      return group;
+    }
+
+    function buildISOControl(iso) {
+      if (!iso) return buildPlaceholderControl('ISO');
+      const isAuto = iso.ISOMode === 'AUTO';
+      const group = document.createElement('div');
+      group.className = 'control-group';
+      group.innerHTML = `
+        <h4>ISO</h4>
+        <div class="control-row">
+          <label>Mode</label>
+          <div class="mode-toggle" data-setting="ISO" data-field="ISOMode">
+            <button class="${isAuto ? 'active' : ''}" data-value="AUTO">AUTO</button>
+            <button class="${!isAuto ? 'active' : ''}" data-value="OFF">Manual</button>
+          </div>
+        </div>
+        <div class="control-row${isAuto ? ' control-disabled' : ''}" id="iso-value-row">
+          <label>Value</label>
+          <input type="range" id="iso-value" min="${iso.ISORange?.[0] || 50}" max="${iso.ISORange?.[1] || 6400}" step="50" value="${iso.ISO || 50}" data-setting="ISO" data-field="ISO">
+          <span class="control-value" id="iso-value-display">${iso.ISO || 50}</span>
+        </div>
+      `;
+      return group;
+    }
+
+    function buildShutterSpeedControl(ss) {
+      if (!ss) return buildPlaceholderControl('Shutter Speed');
+      const isAuto = ss.ShutterSpeedMode === 'AUTO';
+      const group = document.createElement('div');
+      group.className = 'control-group';
+      // API returns shutter speed in seconds (e.g. 0.01 = 1/100s)
+      // Use logarithmic slider for the range
+      const minVal = ss.ShutterSpeedRange?.[0] || 0.000014;
+      const maxVal = ss.ShutterSpeedRange?.[1] || 1.0;
+      const minLog = Math.log(minVal);
+      const maxLog = Math.log(maxVal);
+      const currentVal = ss.ShutterSpeed || 0.01;
+      const currentLog = Math.log(currentVal);
+      const pct = ((currentLog - minLog) / (maxLog - minLog)) * 1000;
+      const displayVal = currentVal < 0.5 ? `1/${Math.round(1 / currentVal)}` : `${currentVal.toFixed(1)}s`;
+      group.innerHTML = `
+        <h4>Shutter Speed</h4>
+        <div class="control-row">
+          <label>Mode</label>
+          <div class="mode-toggle" data-setting="ShutterSpeed" data-field="ShutterSpeedMode">
+            <button class="${isAuto ? 'active' : ''}" data-value="AUTO">AUTO</button>
+            <button class="${!isAuto ? 'active' : ''}" data-value="OFF">Manual</button>
+          </div>
+        </div>
+        <div class="control-row${isAuto ? ' control-disabled' : ''}" id="ss-value-row">
+          <label>Value</label>
+          <input type="range" id="ss-value" min="0" max="1000" step="1" value="${Math.round(pct)}"
+            data-setting="ShutterSpeed" data-field="ShutterSpeed" data-log-min="${minLog}" data-log-max="${maxLog}">
+          <span class="control-value" id="ss-value-display">${displayVal}</span>
+        </div>
+      `;
+      return group;
+    }
+
+    function buildFocusControl(focus) {
+      if (!focus) return buildPlaceholderControl('Focus');
+      const isAuto = focus.FocusMode === 'AUTO';
+      const group = document.createElement('div');
+      group.className = 'control-group';
+      group.innerHTML = `
+        <h4>Focus</h4>
+        <div class="control-row">
+          <label>Mode</label>
+          <div class="mode-toggle" data-setting="Focus" data-field="FocusMode">
+            <button class="${isAuto ? 'active' : ''}" data-value="AUTO">AUTO</button>
+            <button class="${!isAuto ? 'active' : ''}" data-value="OFF">Manual</button>
+          </div>
+        </div>
+        <div class="control-row${isAuto ? ' control-disabled' : ''}" id="focus-value-row">
+          <label>Value</label>
+          <input type="range" id="focus-value" min="${focus.FocusRange?.[0] || 0.2}" max="${focus.FocusRange?.[1] || 14.3}" step="0.1" value="${focus.Focus || 1}" data-setting="Focus" data-field="Focus">
+          <span class="control-value" id="focus-value-display">${(focus.Focus || 1).toFixed(1)}</span>
+        </div>
+      `;
+      return group;
+    }
+
+    function buildZoomControl(zoom) {
+      if (zoom == null) return buildPlaceholderControl('Zoom');
+      // Zoom may be a number or an object { Zoom: number, ZoomRange: [...] }
+      const val = typeof zoom === 'number' ? zoom : (zoom.Zoom ?? 1);
+      const minVal = zoom.ZoomRange?.[0] ?? 1;
+      const maxVal = zoom.ZoomRange?.[1] ?? 10;
+      const group = document.createElement('div');
+      group.className = 'control-group';
+      group.innerHTML = `
+        <h4>Zoom</h4>
+        <div class="control-row">
+          <label>Level</label>
+          <input type="range" id="zoom-value" min="${minVal}" max="${maxVal}" step="0.1" value="${val}" data-setting="Zoom" data-field="Zoom">
+          <span class="control-value" id="zoom-value-display">${val.toFixed(1)}x</span>
+        </div>
+      `;
+      return group;
+    }
+
+    function buildAudioGainControl(audioGain) {
+      if (audioGain == null) return buildPlaceholderControl('Audio Gain');
+      // AudioGain may be a number or an object { AudioGain: number, AudioGainRange: [...] }
+      const val = typeof audioGain === 'number' ? audioGain : (audioGain.AudioGain ?? -20.5);
+      const minVal = audioGain.AudioGainRange?.[0] ?? -60;
+      const maxVal = audioGain.AudioGainRange?.[1] ?? 20;
+      const group = document.createElement('div');
+      group.className = 'control-group';
+      group.innerHTML = `
+        <h4>Audio Gain</h4>
+        <div class="control-row">
+          <label>Level</label>
+          <input type="range" id="audiogain-value" min="${minVal}" max="${maxVal}" step="0.5" value="${val}" data-setting="AudioGain" data-field="AudioGain">
+          <span class="control-value" id="audiogain-value-display">${val.toFixed(1)} dB</span>
+          <button class="zero-db-btn" id="audiogain-zero" title="Reset to 0 dB">0 dB</button>
+        </div>
+      `;
+      return group;
+    }
+
+    function buildPlaceholderControl(name) {
+      const group = document.createElement('div');
+      group.className = 'control-group';
+      group.innerHTML = `<h4>${name}</h4><div style="color:#555;font-size:0.85rem;">Not available</div>`;
+      return group;
+    }
+
+    // ============ Camera Settings Update ============
+    const debouncedUpdateSettings = debounce(async (settingName, settingsObj) => {
+      if (!selectedCameraInputId) return;
+      settingsUpdatePending = true;
+      const result = await api.updateCameraSettings(selectedCameraInputId, settingsObj);
+      settingsUpdatePending = false;
+      if (!result.success) {
+        showToast(`Failed to update ${settingName}: ${result.error}`, 'error');
+      }
+    }, 200);
+
+    function handleModeChange(settingName, fieldName, value) {
+      if (!selectedCameraInputId || !cameraSettings) return;
+
+      // Build the full settings object for the update
+      const updateObj = buildUpdateObject(settingName, fieldName, value);
+
+      settingsUpdatePending = true;
+      api.updateCameraSettings(selectedCameraInputId, updateObj).then(result => {
+        settingsUpdatePending = false;
+        if (!result.success) {
+          showToast(`Failed to update ${settingName}: ${result.error}`, 'error');
+        }
+      });
+    }
+
+    function handleSliderChange(settingName, fieldName, value, displayEl) {
+      // Handle logarithmic shutter speed slider (value is 0-1000 position, convert to seconds)
+      if (settingName === 'ShutterSpeed' && fieldName === 'ShutterSpeed') {
+        const slider = document.getElementById('ss-value');
+        if (slider) {
+          const minLog = parseFloat(slider.dataset.logMin);
+          const maxLog = parseFloat(slider.dataset.logMax);
+          const pct = parseFloat(value) / 1000;
+          const seconds = Math.exp(minLog + pct * (maxLog - minLog));
+          value = seconds;
+          if (displayEl) {
+            displayEl.textContent = seconds < 0.5 ? `1/${Math.round(1 / seconds)}` : `${seconds.toFixed(1)}s`;
+          }
+        }
+      }
+
+      // Update display for WB (add K suffix)
+      if (displayEl && settingName === 'WB' && fieldName === 'WB') {
+        displayEl.textContent = `${value}K`;
+      }
+
+      // Update display
+      if (displayEl) {
+        if (settingName === 'Zoom') displayEl.textContent = `${parseFloat(value).toFixed(1)}x`;
+        else if (settingName === 'AudioGain') displayEl.textContent = `${parseFloat(value).toFixed(1)} dB`;
+        else if (settingName === 'Focus') displayEl.textContent = parseFloat(value).toFixed(1);
+        else if (settingName !== 'ShutterSpeed' && settingName !== 'WB') displayEl.textContent = value;
+      }
+
+      const updateObj = buildUpdateObject(settingName, fieldName, parseFloat(value));
+      debouncedUpdateSettings(settingName, updateObj);
+    }
+
+    function buildUpdateObject(settingName, fieldName, value) {
+      // API expects mojoProCameraSettingsSet.json — only include the setting being changed
+      const obj = {
+        remote: true,
+        camera: cameraSettings?.camera || ''
+      };
+
+      if (settingName === 'WB') {
+        if (fieldName === 'WBMode') obj.WB = { WBMode: value };
+        else obj.WB = { WBMode: 'OFF', WB: value };
+      } else if (settingName === 'ISO') {
+        if (fieldName === 'ISOMode') obj.ISO = { ISOMode: value };
+        else obj.ISO = { ISOMode: 'OFF', ISO: value };
+      } else if (settingName === 'ShutterSpeed') {
+        if (fieldName === 'ShutterSpeedMode') obj.ShutterSpeed = { ShutterSpeedMode: value };
+        else obj.ShutterSpeed = { ShutterSpeedMode: 'OFF', ShutterSpeed: value };
+      } else if (settingName === 'Focus') {
+        if (fieldName === 'FocusMode') obj.Focus = { FocusMode: value };
+        else obj.Focus = { FocusMode: 'OFF', Focus: value };
+      } else if (settingName === 'Zoom') {
+        obj.Zoom = { Zoom: value };
+      } else if (settingName === 'AudioGain') {
+        obj.AudioGain = { AudioGainMode: 'OFF', AudioGain: value };
+      }
+
+      return obj;
+    }
+
+    // ============ Recording ============
+    async function toggleRecording() {
+      if (!selectedCameraInputId || !connected) return;
+      const action = isRecording ? 'stop' : 'start';
+      const btn = document.getElementById('recordBtn');
+      if (btn) btn.style.opacity = '0.5';
+      try {
+        const result = await api.setRecording(selectedCameraInputId, action);
+        if (result.success) {
+          isRecording = !isRecording;
+          updateRecordButton();
+          showToast(isRecording ? 'Recording started' : 'Recording stopped');
+        } else {
+          showToast('Record failed: ' + (result.error || 'Unknown error'), 'error');
+        }
+      } catch (e) {
+        showToast('Record failed: ' + e.message, 'error');
+      }
+      if (btn) btn.style.opacity = '';
+    }
+
+    function updateRecordButton() {
+      const btn = document.getElementById('recordBtn');
+      if (!btn) return;
+      btn.className = `record-btn${isRecording ? ' recording' : ''}`;
+      btn.innerHTML = `<span class="record-dot"></span>${isRecording ? 'Stop' : 'Record'}`;
+    }
+
+    // ============ Live Streaming ============
+    async function toggleLive() {
+      if (!selectedCameraInputId || !connected) return;
+      const action = isLive ? 'stop' : 'start';
+      const btn = document.getElementById('liveBtn');
+      if (btn) btn.style.opacity = '0.5';
+      try {
+        const result = await api.setLive(selectedCameraInputId, action);
+        if (result.success) {
+          isLive = !isLive;
+          updateLiveButton();
+          showToast(isLive ? 'Live stream started' : 'Live stream stopped');
+        } else {
+          showToast('Live failed: ' + (result.error || 'Unknown error'), 'error');
+        }
+      } catch (e) {
+        showToast('Live failed: ' + e.message, 'error');
+      }
+      if (btn) btn.style.opacity = '';
+    }
+
+    function updateLiveButton() {
+      const btn = document.getElementById('liveBtn');
+      if (!btn) return;
+      btn.className = `live-btn${isLive ? ' on-air' : ''}`;
+      btn.innerHTML = `<span class="live-dot"></span>${isLive ? 'Stop' : 'Live'}`;
+    }
+
+    // ============ Preview ============
+    function startPreviewRefresh() {
+      stopPreviewRefresh();
+      refreshPreview();
+      previewTimer = setInterval(refreshPreview, 5000);
+    }
+
+    function stopPreviewRefresh() {
+      if (previewTimer) {
+        clearInterval(previewTimer);
+        previewTimer = null;
+      }
+    }
+
+    async function refreshPreview() {
+      if (!selectedCameraInputId || !connected) return;
+      try {
+        const result = await api.getPreview(selectedCameraInputId);
+        if (result.success && result.data) {
+          const container = document.getElementById('previewContainer');
+          if (result.data.thumbnail) {
+            container.innerHTML = `<img src="data:image/jpeg;base64,${result.data.thumbnail}" alt="Preview">`;
+          }
+          updateAudioMeters(result.data.audioLevels);
+        }
+      } catch (e) {
+        // Preview failure is non-critical
+      }
+    }
+
+    function updateAudioMeters(audioLevels) {
+      const metersEl = document.getElementById('audioMeters');
+      if (!metersEl) return;
+      if (!audioLevels || !audioLevels.length) {
+        metersEl.innerHTML = '';
+        return;
+      }
+      // Build meter bars if count changed
+      if (metersEl.children.length !== audioLevels.length) {
+        metersEl.innerHTML = audioLevels.map((_, i) => `
+          <div class="audio-meter">
+            <div class="audio-meter-bar">
+              <div class="audio-meter-fill audio-meter-decay" id="meter-decay-${i}"></div>
+              <div class="audio-meter-fill audio-meter-peak" id="meter-peak-${i}"></div>
+            </div>
+            <span class="audio-meter-label">${i + 1}</span>
+          </div>
+        `).join('');
+      }
+      // Update fill heights — dB range is -50 to 0
+      audioLevels.forEach((ch, i) => {
+        const peakPct = Math.max(0, Math.min(100, ((ch.peak + 50) / 50) * 100));
+        const decayPct = Math.max(0, Math.min(100, ((ch.decay + 50) / 50) * 100));
+        const peakEl = document.getElementById(`meter-peak-${i}`);
+        const decayEl = document.getElementById(`meter-decay-${i}`);
+        if (peakEl) peakEl.style.height = peakPct + '%';
+        if (decayEl) decayEl.style.height = decayPct + '%';
+      });
+    }
+
+    // ============ Event Listeners ============
+    function setupEventListeners() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Connection
+      document.getElementById('connectBtn').addEventListener('click', connectStreamHub);
+      document.getElementById('disconnectBtn').addEventListener('click', disconnectStreamHub);
+
+      // Settings
+      document.getElementById('autoConnect').addEventListener('change', (e) => {
+        api.saveSettings({ autoConnect: e.target.checked });
+      });
+      document.getElementById('pollInterval').addEventListener('change', (e) => {
+        const val = parseInt(e.target.value);
+        if (val >= 1000 && val <= 30000) {
+          api.saveSettings({ pollInterval: val });
+        }
+      });
+
+      // Input selection (Inputs tab)
+      document.getElementById('inputsList').addEventListener('click', (e) => {
+        // Guard: don't interfere if user is selecting text in an input
+        if (document.activeElement?.matches('input')) return;
+        const item = e.target.closest('.input-item');
+        if (item) selectInput(parseInt(item.dataset.inputId));
+      });
+
+      // Camera input selection (Camera tab)
+      document.getElementById('cameraInputsList').addEventListener('click', (e) => {
+        if (document.activeElement?.matches('input')) return;
+        const item = e.target.closest('.input-item');
+        if (item) selectCameraInput(parseInt(item.dataset.inputId));
+      });
+
+      // Camera selector
+      document.getElementById('cameraSelector').addEventListener('click', (e) => {
+        const btn = e.target.closest('.camera-btn');
+        if (btn && selectedCameraInputId) {
+          api.setActiveCamera(selectedCameraInputId, btn.dataset.camera).then(result => {
+            if (result.success) {
+              showToast(`Switched to ${btn.dataset.camera}`, 'success');
+            } else {
+              showToast(result.error || 'Failed to switch camera', 'error');
+            }
+          });
+        }
+      });
+
+      // Camera controls delegation
+      document.getElementById('controlsGrid').addEventListener('change', (e) => {
+        // Select (WB mode dropdown)
+        if (e.target.matches('select')) {
+          const setting = e.target.dataset.setting;
+          const field = e.target.dataset.field;
+          handleModeChange(setting, field, e.target.value);
+          // Re-render to update disabled state
+          setTimeout(() => {
+            if (cameraSettings) renderCameraControls();
+          }, 300);
+        }
+      });
+
+      document.getElementById('controlsGrid').addEventListener('click', (e) => {
+        // Mode toggle buttons
+        const btn = e.target.closest('.mode-toggle button');
+        if (btn) {
+          const toggle = btn.closest('.mode-toggle');
+          const setting = toggle.dataset.setting;
+          const field = toggle.dataset.field;
+          const value = btn.dataset.value;
+
+          // Update visual state immediately
+          toggle.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          // Update local state for immediate UI feedback
+          if (cameraSettings?.[setting]) {
+            cameraSettings[setting][field] = value;
+          }
+
+          handleModeChange(setting, field, value);
+          // Re-render to update disabled/enabled slider state
+          setTimeout(() => renderCameraControls(), 300);
+        }
+
+        // 0 dB button
+        if (e.target.id === 'audiogain-zero') {
+          const slider = document.getElementById('audiogain-value');
+          const display = document.getElementById('audiogain-value-display');
+          if (slider) {
+            slider.value = 0;
+            if (display) display.textContent = '0.0 dB';
+            const updateObj = buildUpdateObject('AudioGain', 'AudioGain', 0);
+            debouncedUpdateSettings('AudioGain', updateObj);
+          }
+        }
+      });
+
+      document.getElementById('controlsGrid').addEventListener('input', (e) => {
+        // Range sliders
+        if (e.target.matches('input[type="range"]')) {
+          const setting = e.target.dataset.setting;
+          const field = e.target.dataset.field;
+          const displayId = e.target.id.replace('-value', '-value-display');
+          const displayEl = document.getElementById(displayId);
+          handleSliderChange(setting, field, e.target.value, displayEl);
+        }
+      });
+    }
+
+    // ============ IPC Listeners ============
+    function setupIPCListeners() {
+      api.onStreamHubConnected((info) => {
+        connected = true;
+        serverInfo = info;
+        setConnectionStatus('connected', 'Connected');
+        updateHeaderStatus(true);
+        document.getElementById('connectBtn').disabled = true;
+        document.getElementById('disconnectBtn').disabled = false;
+      });
+
+      api.onStreamHubDisconnected(() => {
+        connected = false;
+        setConnectionStatus('disconnected', 'Disconnected');
+        updateHeaderStatus(false);
+        document.getElementById('connectBtn').disabled = false;
+        document.getElementById('disconnectBtn').disabled = true;
+        inputs = [];
+        renderInputsList();
+        renderCameraInputsList();
+        showToast('StreamHub disconnected', 'warning');
+      });
+
+      api.onStreamHubError((err) => {
+        showToast(`StreamHub: ${err}`, 'error');
+      });
+
+      api.onInputsUpdated((newInputs) => {
+        inputs = newInputs;
+        renderInputsList();
+        renderCameraInputsList();
+      });
+
+      api.onCameraListUpdated((data) => {
+        if (data.inputId === selectedCameraInputId) {
+          cameras = data.cameras;
+          renderCameraSelector();
+        }
+      });
+
+      api.onCameraSettingsUpdated((data) => {
+        if (data.inputId === selectedCameraInputId) {
+          cameraSettings = data.settings;
+          renderCameraControls();
+        }
+      });
+
+      api.onCameraSwitched((data) => {
+        showToast(`Switched to ${data.cameraName}`, 'success');
+        // Refresh camera list to update active indicator
+        if (selectedCameraInputId) {
+          api.getCameraList(selectedCameraInputId);
+        }
+      });
+    }
+
+    // ============ Utilities ============
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function debounce(fn, delay) {
+      let timer;
+      return function(...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    // ============ Start ============
+    init();
+  </script>
+</body>
+</html>

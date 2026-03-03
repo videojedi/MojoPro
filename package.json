@@ -1,0 +1,57 @@
+{
+  "name": "mojo-pro",
+  "version": "1.0.0",
+  "description": "Control MojoPro cameras via Haivision StreamHub REST API",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "unset ELECTRON_RUN_AS_NODE && electron .",
+    "dev": "unset ELECTRON_RUN_AS_NODE && electron . --dev",
+    "build": "electron-builder",
+    "build:mac": "electron-builder --mac",
+    "build:win": "electron-builder --win",
+    "build:all": "electron-builder --mac --win"
+  },
+  "keywords": ["haivision", "streamhub", "mojopro", "camera", "broadcast", "electron"],
+  "author": "",
+  "license": "MIT",
+  "build": {
+    "appId": "com.videowalrus.mojopro",
+    "productName": "MojoPro",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "icons/**/*", "build/icon.png"],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.icns",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "identity": "Video Walrus Ltd. (RC6P9CGHN7)",
+      "notarize": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "MojoPro needs local network access to communicate with Haivision StreamHub devices on your network.",
+        "NSBonjourServices": ["_http._tcp"]
+      },
+      "extraResources": [
+        { "from": "src/native/probe_local_network.node", "to": "probe_local_network.node" }
+      ],
+      "x64ArchFiles": "Contents/Resources/probe_local_network.node",
+      "target": [{ "target": "dmg", "arch": ["universal"] }]
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^26.0.12"
+  }
+}
