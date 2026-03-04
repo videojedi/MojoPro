@@ -10,7 +10,7 @@ class StreamHubController extends EventEmitter {
     this.apiKey = options.apiKey || '';
     this.useTls = options.useTls !== false;
     this.pollInterval = options.pollInterval || 3000;
-    this.timeout = options.timeout || 5000;
+    this.timeout = options.timeout || 10000;
 
     this.connected = false;
     this.serverInfo = null;
@@ -21,6 +21,7 @@ class StreamHubController extends EventEmitter {
     this.pollTimer = null;
     this.pollCycle = 0;
     this._settingsUpdateTime = 0;
+    this._consecutiveErrors = 0;
   }
 
   async connect() {
@@ -256,11 +257,15 @@ class StreamHubController extends EventEmitter {
           }
         }
         this.pollCycle++;
+        this._consecutiveErrors = 0;
       } catch (err) {
         if (this._isNetworkError(err)) {
-          this.connected = false;
-          this._stopPolling();
-          this.emit('disconnected');
+          this._consecutiveErrors++;
+          if (this._consecutiveErrors >= 3) {
+            this.connected = false;
+            this._stopPolling();
+            this.emit('disconnected');
+          }
         } else {
           this.emit('error', err);
         }

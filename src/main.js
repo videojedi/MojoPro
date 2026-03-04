@@ -141,7 +141,7 @@ function setupIPC() {
         apiKey: config.apiKey,
         useTls: config.useTls,
         pollInterval: settings.pollInterval || 3000,
-        timeout: 5000
+        timeout: 10000
       });
 
       attachControllerEvents(controller);
